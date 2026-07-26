@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>请求历史</title>
+    <link rel="stylesheet" href="/assets/app.css">
+    <script src="/assets/app.js" defer></script>
+  </head>
+  <body>
+    <header class="app-header">
+      <div>
+        <p class="eyebrow">SUB2API PROMPT RECORDER</p>
+        <h1>请求历史</h1>
+      </div>
+      <div class="header-actions">
+        <span id="connection-state" class="status status-loading">正在连接</span>
+        <button id="refresh-button" class="button button-secondary" type="button">刷新</button>
+        <form class="logout-form" method="post" action="/logout">
+          <button class="button button-secondary" type="submit">退出</button>
+        </form>
+      </div>
+    </header>
+
+    <main>
+      <section class="metrics" aria-label="日志概览">
+        <div class="metric">
+          <span>唯一提示词</span>
+          <strong id="unique-records">-</strong>
+        </div>
+        <div class="metric">
+          <span>保留请求</span>
+          <strong id="retained-requests">-</strong>
+        </div>
+        <div class="metric">
+          <span>已合并重复</span>
+          <strong id="duplicate-requests">-</strong>
+        </div>
+        <div class="metric">
+          <span>磁盘占用</span>
+          <strong id="stored-bytes">-</strong>
+        </div>
+        <div class="metric">
+          <span>最近请求</span>
+          <strong id="newest-at">-</strong>
+        </div>
+      </section>
+
+      <section class="filters" aria-label="历史筛选">
+        <form id="filter-form">
+          <label class="search-field">
+            <span>全文搜索</span>
+            <input id="search-input" name="q" type="search" maxlength="256" placeholder="提示词、Hash、IP、模型或记录 ID">
+          </label>
+          <label>
+            <span>请求类型</span>
+            <select id="kind-input" name="kind">
+              <option value="">全部</option>
+              <option value="chat_completions">Chat Completions</option>
+              <option value="moderations">Moderations</option>
+            </select>
+          </label>
+          <label>
+            <span>每页</span>
+            <select id="limit-input" name="limit">
+              <option value="25">25</option>
+              <option value="50" selected>50</option>
+              <option value="100">100</option>
+            </select>
+          </label>
+          <div class="filter-actions">
+            <button class="button button-primary" type="submit">查询</button>
+            <button id="reset-button" class="button button-secondary" type="button">重置</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="history" aria-labelledby="history-heading">
+        <div class="section-heading">
+          <div>
+            <h2 id="history-heading">已落盘请求</h2>
+            <p id="result-summary">尚未加载</p>
+          </div>
+          <button id="delete-search-button" class="button button-danger" type="button" hidden>删除全部搜索结果</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="history-table">
+            <thead>
+              <tr>
+                <th class="time-column">请求时间</th>
+                <th class="count-column">请求次数</th>
+                <th class="source-column">来源</th>
+                <th>提示词预览</th>
+                <th class="size-column">大小</th>
+                <th class="action-column">操作</th>
+              </tr>
+            </thead>
+            <tbody id="history-body">
+              <tr>
+                <td class="empty-state" colspan="6">正在读取去重日志...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination">
+          <button id="load-more-button" class="button button-secondary" type="button" hidden>加载更早记录</button>
+        </div>
+      </section>
+    </main>
+
+    <dialog id="record-dialog">
+      <div class="dialog-header">
+        <div>
+          <p class="eyebrow">完整记录</p>
+          <h2 id="dialog-title">提示词详情</h2>
+        </div>
+        <button id="close-dialog-button" class="icon-button" type="button" aria-label="关闭">×</button>
+      </div>
+      <dl id="record-metadata" class="record-metadata"></dl>
+      <div class="prompt-heading">
+        <h3>Prompt</h3>
+        <div class="prompt-actions">
+          <button id="copy-button" class="button button-secondary" type="button">复制提示词</button>
+          <button id="delete-button" class="button button-danger" type="button">删除日志</button>
+        </div>
+      </div>
+      <pre id="full-prompt"></pre>
+      <section class="occurrence-section" aria-labelledby="occurrence-heading">
+        <div class="occurrence-heading">
+          <div>
+            <h3 id="occurrence-heading">请求时间线</h3>
+            <p id="occurrence-summary">-</p>
+          </div>
+        </div>
+        <ol id="occurrence-list" class="occurrence-list"></ol>
+        <div class="occurrence-pagination">
+          <button id="load-more-occurrences-button" class="button button-secondary" type="button" hidden>加载更早请求</button>
+        </div>
+      </section>
+    </dialog>
+
+    <dialog id="delete-dialog" class="confirm-dialog" aria-labelledby="delete-dialog-title">
+      <div class="confirm-dialog-content">
+        <h2 id="delete-dialog-title">确认永久删除</h2>
+        <p id="delete-dialog-message">这条日志及其全部请求时间线将被彻底删除，且无法恢复。</p>
+        <div class="confirm-actions">
+          <button id="cancel-delete-button" class="button button-secondary" type="button">取消</button>
+          <button id="confirm-delete-button" class="button button-danger" type="button">永久删除</button>
+        </div>
+      </div>
+    </dialog>
+
+    <dialog id="delete-search-dialog" class="confirm-dialog" aria-labelledby="delete-search-dialog-title">
+      <div class="confirm-dialog-content">
+        <h2 id="delete-search-dialog-title">确认删除搜索结果</h2>
+        <p id="delete-search-dialog-message">当前搜索命中的日志及其全部请求时间线将被彻底删除，且无法恢复。</p>
+        <div class="confirm-actions">
+          <button id="cancel-delete-search-button" class="button button-secondary" type="button">取消</button>
+          <button id="confirm-delete-search-button" class="button button-danger" type="button">永久删除全部结果</button>
+        </div>
+      </div>
+    </dialog>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </body>
+</html>

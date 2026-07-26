@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>登录 · 请求历史</title>
+    <link rel="stylesheet" href="/assets/app.css">
+    <script src="/assets/login.js" defer></script>
+  </head>
+  <body class="login-page">
+    <header class="app-header login-header">
+      <div>
+        <p class="eyebrow">SUB2API PROMPT RECORDER</p>
+        <h1>请求历史</h1>
+      </div>
+    </header>
+
+    <main class="login-main">
+      <section class="login-panel" aria-labelledby="login-heading">
+        <div class="login-panel-heading">
+          <h2 id="login-heading">登录</h2>
+          <p>访问审计记录</p>
+        </div>
+        <p id="login-error" class="login-error" role="alert" aria-live="polite" hidden>账号或密码不正确</p>
+        <form id="login-form" class="login-form" method="post" action="/login">
+          <label for="login-username">
+            <span>账号</span>
+            <input id="login-username" name="username" type="text" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="128" required autofocus>
+          </label>
+          <label for="login-password">
+            <span>密码</span>
+            <input id="login-password" name="password" type="password" autocomplete="current-password" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="256" required>
+          </label>
+          <label class="login-option">
+            <input id="show-password" type="checkbox">
+            <span>显示密码</span>
+          </label>
+          <label class="login-option">
+            <input name="remember" type="checkbox" value="1" checked>
+            <span>在此设备记住 {{REMEMBER_DAYS}} 天</span>
+          </label>
+          <button class="button button-primary login-submit" type="submit">登录</button>
+        </form>
+        <p class="login-build">节点 58801 · 版本 {{LOGIN_BUILD}}</p>
+      </section>
+    </main>
+  </body>
+</html>

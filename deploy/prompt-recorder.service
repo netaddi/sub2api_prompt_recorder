@@ -1,0 +1,41 @@
+[Unit]
+Description=Sub2API prompt recorder
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=prompt-recorder
+Group=prompt-recorder
+EnvironmentFile=/etc/sub2api-prompt-recorder.env
+ExecStart=/usr/local/bin/sub2api-prompt-recorder
+Restart=on-failure
+RestartSec=2s
+TimeoutStopSec=180s
+UMask=0027
+LimitNOFILE=65536
+
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ProtectControlGroups=true
+ProtectKernelModules=true
+ProtectKernelTunables=true
+ProtectKernelLogs=true
+ProtectClock=true
+ProtectHostname=true
+RestrictSUIDSGID=true
+RestrictRealtime=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+CapabilityBoundingSet=
+AmbientCapabilities=
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+SystemCallArchitectures=native
+ReadWritePaths=/var/lib/sub2api-prompt-recorder
+InaccessiblePaths=/etc/sub2api-prompt-recorder.env /etc/sub2api-prompt-history-viewer.env
+
+[Install]
+WantedBy=multi-user.target

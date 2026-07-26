@@ -1,0 +1,12 @@
+/bin/
+/dist/
+/.env
+*.env
+*.test
+*.out
+*.sqlite3
+*.sqlite3-*
+*.writer.lock
+*.jsonl.zst
+*.jsonl.zst.partial
+.DS_Store

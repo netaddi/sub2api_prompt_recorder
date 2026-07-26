@@ -1,0 +1,2 @@
+wangyin ALL=(root) NOPASSWD: /usr/local/sbin/sub2api-prompt-stack-maintain
+wangyin ALL=(root) NOPASSWD: /usr/local/sbin/sub2api-prompt-stack-redeploy
