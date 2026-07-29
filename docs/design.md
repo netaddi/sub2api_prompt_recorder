@@ -22,18 +22,23 @@ snapshots.
 ```mermaid
 flowchart LR
     S["Sub2API async audit"] -->|"Bearer token, HTTP :58800"| R["Prompt recorder"]
-    B["Authenticated browser"] -->|"HTTP :58801"| V["History viewer"]
+    B["Authenticated browser"] -->|"HTTP :8801"| V["History viewer"]
     V -->|"Read-only SQLite"| D[("SQLite database")]
     R -->|"Single writer"| D
-    V -->|"Admin bearer, loopback :58802"| A["Recorder admin listener"]
+    V -->|"Admin bearer, loopback :8802"| A["Recorder LAN admin listener"]
+    O["Trusted LAN admin client"] -->|"Admin bearer, HTTP :8802"| A
     A --> R
 ```
 
 - Port `58800` is the public ingestion listener. It does not register any
   deletion route.
-- Port `58801` is the password-protected history viewer.
-- Port `58802` is the recorder admin listener and must remain bound to
-  `127.0.0.1`.
+- Port `8801` is the password-protected, LAN-only history viewer.
+- Port `8802` is the recorder admin listener. It may bind IPv4 wildcard,
+  loopback, or an RFC1918 private address, but the deployment must restrict it
+  to trusted LAN clients and must not publish it through NAT.
+- Ports `8801` and `8802` use `tcp4` listeners and reject IPv6 or public IPv4
+  bind addresses. This prevents direct exposure through a host's global IPv6
+  address; IPv4 NAT and firewall policy remain deployment responsibilities.
 - The recorder is the only process with write permission to the state
   directory. The viewer joins the recorder group but receives read-only
   filesystem access through systemd.

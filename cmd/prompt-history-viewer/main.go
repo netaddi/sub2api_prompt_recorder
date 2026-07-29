@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -80,7 +81,10 @@ func main() {
 			"default_page_size", cfg.DefaultPageSize,
 			"max_concurrent_reads", cfg.MaxConcurrentReads,
 		)
-		err := httpServer.ListenAndServe()
+		listener, err := net.Listen("tcp4", cfg.ListenAddr)
+		if err == nil {
+			err = httpServer.Serve(listener)
+		}
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serverErr <- err
 			return

@@ -9,7 +9,7 @@ fi
 RECORDER_SERVICE=sub2api-prompt-recorder.service
 VIEWER_SERVICE=sub2api-prompt-history-viewer.service
 RECORDER_HEALTH=http://127.0.0.1:58800/healthz
-VIEWER_HEALTH=http://127.0.0.1:58801/healthz
+VIEWER_HEALTH=http://127.0.0.1:8801/healthz
 RECORDER_ENV=/etc/sub2api-prompt-recorder.env
 VIEWER_ENV=/etc/sub2api-prompt-history-viewer.env
 LKG_DIR=/opt/sub2api-prompt-stack/last-known-good
@@ -57,7 +57,7 @@ discover_canary_record() {
 			--get \
 			--data-urlencode "q=$CANARY_MARKER" \
 			--data-urlencode 'limit=10' \
-			http://127.0.0.1:58801/api/records) || canary_search_response=
+			http://127.0.0.1:8801/api/records) || canary_search_response=
 		discovered_id=$(printf '%s' "$canary_search_response" | python3 -c '
 import json
 import re
@@ -99,7 +99,7 @@ delete_canary_via_viewer() {
 			-o /dev/null \
 			-w '%{http_code}' \
 			-X DELETE \
-			"http://127.0.0.1:58801/api/records/$CANARY_RECORD_ID") || canary_delete_status=
+			"http://127.0.0.1:8801/api/records/$CANARY_RECORD_ID") || canary_delete_status=
 	fi
 	case "$canary_delete_status" in
 		204 | 404) return 0 ;;
@@ -118,7 +118,7 @@ delete_canary_via_admin() {
 			-o /dev/null \
 			-w '%{http_code}' \
 			-X DELETE \
-			"http://127.0.0.1:58802/admin/records/$CANARY_RECORD_ID") || canary_delete_status=
+			"http://127.0.0.1:8802/admin/records/$CANARY_RECORD_ID") || canary_delete_status=
 	fi
 	case "$canary_delete_status" in
 		204 | 404) return 0 ;;
@@ -135,7 +135,7 @@ confirm_canary_absent() {
 		--get \
 		--data-urlencode "q=$CANARY_RECORD_ID" \
 		--data-urlencode 'limit=10' \
-		http://127.0.0.1:58801/api/records) || canary_absence_page=
+		http://127.0.0.1:8801/api/records) || canary_absence_page=
 	if ! printf '%s' "$canary_absence_page" | python3 -c '
 import json
 import sys
@@ -321,7 +321,7 @@ print(f"recorder stats ok: accepted={accepted} written={written} durable={durabl
 check_recent_real_logs() {
 	recent=$(curl -fsS --max-time 25 \
 		--config "$VIEWER_CURL_CONFIG" \
-		'http://127.0.0.1:58801/api/records?limit=100')
+		'http://127.0.0.1:8801/api/records?limit=100')
 	if printf '%s' "$recent" | python3 -c '
 from datetime import datetime, timedelta, timezone
 import json
@@ -405,7 +405,7 @@ print(value[len(prefix):])
 		--get \
 		--data-urlencode "q=$record_id" \
 		--data-urlencode 'limit=1' \
-		http://127.0.0.1:58801/api/records)
+		http://127.0.0.1:8801/api/records)
 	printf '%s' "$record_page" | python3 -c '
 import json
 import sys
@@ -473,7 +473,7 @@ check_database_storage() {
 	fi
 	overview=$(curl -fsS --max-time 25 \
 		--config "$VIEWER_CURL_CONFIG" \
-		http://127.0.0.1:58801/api/overview)
+		http://127.0.0.1:8801/api/overview)
 	printf '%s' "$overview" | python3 -c '
 import json
 import sys

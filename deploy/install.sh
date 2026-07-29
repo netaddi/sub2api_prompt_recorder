@@ -157,7 +157,7 @@ if [ ! -f "$ENV_FILE" ] || [ "$RESET_CONFIG" = "1" ]; then
 	{
 			printf '%s\n' \
 					'LISTEN_ADDR=0.0.0.0:58800' \
-					'ADMIN_LISTEN_ADDR=127.0.0.1:58802' \
+					'ADMIN_LISTEN_ADDR=0.0.0.0:8802' \
 					"DB_PATH=$STATE_DIR/prompt-history.sqlite3" \
 					"LEGACY_ARCHIVE_DIR=$STATE_DIR/logs" \
 					'LEGACY_REPLICA_MARKER=/etc/sub2api-prompt-replicas-present' \
@@ -207,7 +207,7 @@ trap 'rm -f "$TEMP_ENV"' EXIT HUP INT TERM
 awk '
 	!/^ADMIN_LISTEN_ADDR=/ && !/^ADMIN_TOKEN=/ { print }
 ' "$ENV_FILE" >"$TEMP_ENV"
-printf '%s\n' 'ADMIN_LISTEN_ADDR=127.0.0.1:58802' >>"$TEMP_ENV"
+printf '%s\n' 'ADMIN_LISTEN_ADDR=0.0.0.0:8802' >>"$TEMP_ENV"
 printf 'ADMIN_TOKEN=%s\n' "$ADMIN_TOKEN" >>"$TEMP_ENV"
 install -o root -g root -m 0600 "$TEMP_ENV" "$ENV_FILE"
 rm -f "$TEMP_ENV"
@@ -223,7 +223,7 @@ if [ -f "$VIEWER_ENV_FILE" ]; then
 	awk '
 		!/^RECORDER_ADMIN_URL=/ && !/^RECORDER_ADMIN_TOKEN=/ { print }
 	' "$VIEWER_ENV_FILE" >"$TEMP_ENV"
-	printf '%s\n' 'RECORDER_ADMIN_URL=http://127.0.0.1:58802' >>"$TEMP_ENV"
+	printf '%s\n' 'RECORDER_ADMIN_URL=http://127.0.0.1:8802' >>"$TEMP_ENV"
 	printf 'RECORDER_ADMIN_TOKEN=%s\n' "$ADMIN_TOKEN" >>"$TEMP_ENV"
 	install -o root -g root -m 0600 "$TEMP_ENV" "$VIEWER_ENV_FILE"
 	rm -f "$TEMP_ENV"

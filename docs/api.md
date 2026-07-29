@@ -4,7 +4,8 @@
 
 - Recorder public APIs use `Authorization: Bearer <AUTH_TOKEN>`.
 - Recorder admin APIs use `Authorization: Bearer <ADMIN_TOKEN>` and are served
-  only by the loopback listener.
+  only by the dedicated LAN/admin listener. They are absent from the ingestion
+  listener and must not be published through public NAT.
 - Viewer APIs accept the signed browser session cookie or HTTP Basic
   authentication with the viewer username and password.
 - JSON responses use UTF-8. Successful deletion responses are not cacheable.
@@ -168,8 +169,8 @@ Returns a newest-first occurrence timeline. Supports `limit` and an opaque
 
 ### `DELETE /api/records/{id}`
 
-Proxies one permanent deletion to the recorder loopback admin listener.
-Success is HTTP 204.
+Proxies one permanent deletion to the recorder admin listener over the local
+loopback path. Success is HTTP 204.
 
 ## Search-Result Deletion
 

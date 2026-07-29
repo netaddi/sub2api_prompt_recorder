@@ -13,7 +13,7 @@ import (
 
 const (
 	defaultListenAddr            = "0.0.0.0:58800"
-	defaultAdminListenAddr       = "127.0.0.1:58802"
+	defaultAdminListenAddr       = "0.0.0.0:8802"
 	defaultModelID               = "prompt-recorder-safe"
 	defaultMaxBodyBytes    int64 = 2 << 20
 	defaultQueueCapacity         = 8192
@@ -144,8 +144,11 @@ func (c Config) Validate() error {
 		return fmt.Errorf("invalid ADMIN_LISTEN_ADDR: %w", err)
 	}
 	adminIP := net.ParseIP(adminHost)
-	if adminIP == nil || !adminIP.IsLoopback() {
-		return errors.New("ADMIN_LISTEN_ADDR must use a loopback IP address")
+	if adminIP == nil || adminIP.To4() == nil {
+		return errors.New("ADMIN_LISTEN_ADDR must use an IPv4 address")
+	}
+	if !adminIP.IsLoopback() && !adminIP.IsPrivate() && !adminIP.Equal(net.IPv4zero) {
+		return errors.New("ADMIN_LISTEN_ADDR must use a loopback, private, or 0.0.0.0 address")
 	}
 	if !filepath.IsAbs(c.DatabasePath) {
 		return errors.New("DB_PATH must be an absolute path")

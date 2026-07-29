@@ -21,8 +21,8 @@ Detailed references:
 All public endpoints except `/healthz` require
 `Authorization: Bearer <AUTH_TOKEN>`.
 
-The destructive endpoint is served by a separate loopback-only listener
-(`127.0.0.1:58802` by default):
+The destructive endpoint is served by a separate LAN/admin listener
+(`0.0.0.0:8802` by default):
 
 - `DELETE /admin/records/{id}`
 - `POST /admin/records/bulk-delete`
@@ -135,10 +135,11 @@ executes its built-in `--self-test` as the unprivileged service account.
 
 ## Prompt history viewer
 
-The separate read-only viewer listens on port 58801 and cannot write to the
-state directory. It shows each prompt once, sorted by its latest request, with
-the first/latest timestamps and aggregate request count. The detail view loads
-the compressed prompt once and exposes a newest-first timeline labeled with the
+The separate read-only viewer listens on LAN port 8801 and cannot write to the
+state directory. It should not be exposed by a public NAT rule. It shows each
+prompt once, sorted by its latest request, with the first/latest timestamps and
+aggregate request count. The detail view loads the compressed prompt once and
+exposes a newest-first timeline labeled with the
 exact occurrence number. It also provides cursor pagination and full-text
 search across complete prompts. Concurrent decompression is bounded and every
 query has a hard timeout.
@@ -154,11 +155,17 @@ Viewer history APIs:
 - `DELETE /api/search-deletions/{plan_token}`
 
 The viewer remains read-only against SQLite. Its authenticated delete route
-forwards over loopback to the recorder's separate admin listener, keeping the
-recorder as the sole database writer and keeping both recorder bearer tokens
-out of the browser. The installer copies only the admin token from the
-recorder's root-only environment file into the viewer's root-only environment
-file. Rotating the public ingestion token does not interrupt deletion.
+forwards over loopback to the recorder's separate LAN/admin listener, keeping
+the recorder as the sole database writer and keeping both recorder bearer
+tokens out of the browser. Port 8802 must remain unpublished by public NAT and
+restricted to trusted LAN clients. The installer copies only the admin token
+from the recorder's root-only environment file into the viewer's root-only
+environment file. Rotating the public ingestion token does not interrupt
+deletion.
+
+The viewer and admin listeners explicitly use IPv4 sockets. Their configuration
+accepts only wildcard IPv4, loopback IPv4, or RFC1918 private IPv4 addresses,
+so a host's global IPv6 address cannot expose them accidentally.
 
 Bulk deletion is available only after a non-empty full-text search completes.
 The first search page receives a 15-minute signed receipt. Preparing deletion

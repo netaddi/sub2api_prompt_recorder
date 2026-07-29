@@ -195,7 +195,7 @@ restore_original_runtime_state() {
 	fi
 	if [ -f "$BACKUP_DIR/viewer-active" ]; then
 		if systemctl start sub2api-prompt-history-viewer.service; then
-			wait_for_health sub2api-prompt-history-viewer.service http://127.0.0.1:58801/healthz || state_failed=1
+			wait_for_health sub2api-prompt-history-viewer.service http://127.0.0.1:8801/healthz || state_failed=1
 		else
 			state_failed=1
 		fi
@@ -297,7 +297,7 @@ cleanup_migration_canary() {
 			--get \
 			--data-urlencode "q=$MIGRATION_CANARY_MARKER" \
 			--data-urlencode 'limit=10' \
-			http://127.0.0.1:58801/api/records) || canary_page=
+			http://127.0.0.1:8801/api/records) || canary_page=
 		MIGRATION_CANARY_RECORD_ID=$(printf '%s' "$canary_page" | python3 -c '
 import json
 import re
@@ -600,9 +600,10 @@ if [ "${#admin_token}" -lt 32 ] || [ "$admin_token" = "$auth_token" ]; then
 	exit 1
 fi
 unset auth_token
-set_environment_value "$RECORDER_ENV" ADMIN_LISTEN_ADDR 127.0.0.1:58802
+set_environment_value "$RECORDER_ENV" ADMIN_LISTEN_ADDR 0.0.0.0:8802
 set_secret_environment_value "$RECORDER_ENV" ADMIN_TOKEN "$admin_token"
-set_environment_value "$VIEWER_ENV" RECORDER_ADMIN_URL http://127.0.0.1:58802
+set_environment_value "$VIEWER_ENV" LISTEN_ADDR 0.0.0.0:8801
+set_environment_value "$VIEWER_ENV" RECORDER_ADMIN_URL http://127.0.0.1:8802
 set_secret_environment_value "$VIEWER_ENV" RECORDER_ADMIN_TOKEN "$admin_token"
 unset admin_token
 
@@ -622,7 +623,7 @@ systemctl daemon-reload
 systemctl start sub2api-prompt-recorder.service
 wait_for_health sub2api-prompt-recorder.service http://127.0.0.1:58800/healthz
 systemctl start sub2api-prompt-history-viewer.service
-wait_for_health sub2api-prompt-history-viewer.service http://127.0.0.1:58801/healthz
+wait_for_health sub2api-prompt-history-viewer.service http://127.0.0.1:8801/healthz
 
 token=$(sed -n 's/^AUTH_TOKEN=//p' "$RECORDER_ENV" | head -n 1)
 viewer_username=$(sed -n 's/^VIEWER_USERNAME=//p' "$VIEWER_ENV" | head -n 1)
@@ -691,10 +692,10 @@ unset first_response second_response
 
 record=$(curl -fsS --max-time 25 \
 	--config "$VIEWER_CURL_CONFIG" \
-	"http://127.0.0.1:58801/api/records/$record_id")
+	"http://127.0.0.1:8801/api/records/$record_id")
 occurrences=$(curl -fsS --max-time 25 \
 	--config "$VIEWER_CURL_CONFIG" \
-	"http://127.0.0.1:58801/api/records/$record_id/occurrences?limit=10")
+	"http://127.0.0.1:8801/api/records/$record_id/occurrences?limit=10")
 python3 -c '
 import json
 import sys
@@ -719,13 +720,13 @@ runuser -u prompt-recorder -- \
 systemctl start sub2api-prompt-recorder.service
 wait_for_health sub2api-prompt-recorder.service http://127.0.0.1:58800/healthz
 systemctl start sub2api-prompt-history-viewer.service
-wait_for_health sub2api-prompt-history-viewer.service http://127.0.0.1:58801/healthz
+wait_for_health sub2api-prompt-history-viewer.service http://127.0.0.1:8801/healthz
 absence_page=$(curl -fsS --max-time 25 \
 	--config "$VIEWER_CURL_CONFIG" \
 	--get \
 	--data-urlencode "q=$MIGRATION_CANARY_RECORD_ID" \
 	--data-urlencode 'limit=10' \
-	http://127.0.0.1:58801/api/records)
+	http://127.0.0.1:8801/api/records)
 if ! printf '%s' "$absence_page" | python3 -c '
 import json
 import sys

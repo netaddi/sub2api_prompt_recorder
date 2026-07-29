@@ -26,6 +26,9 @@ func TestLoadStorageDefaults(t *testing.T) {
 	if cfg.ShutdownTimeout != 150*time.Second {
 		t.Fatalf("ShutdownTimeout = %s, want 150s", cfg.ShutdownTimeout)
 	}
+	if cfg.AdminListenAddr != "0.0.0.0:8802" {
+		t.Fatalf("AdminListenAddr = %q, want 0.0.0.0:8802", cfg.AdminListenAddr)
+	}
 }
 
 func TestLoadOverridesDefaults(t *testing.T) {
@@ -65,7 +68,7 @@ func TestLoadOverridesDefaults(t *testing.T) {
 func TestValidateRejectsShortToken(t *testing.T) {
 	cfg := Config{
 		ListenAddr:      "127.0.0.1:58800",
-		AdminListenAddr: "127.0.0.1:58802",
+		AdminListenAddr: "127.0.0.1:8802",
 		DatabasePath:    filepath.Join(t.TempDir(), "history.sqlite3"),
 		AuthToken:       "short",
 		AdminToken:      "abcdef0123456789abcdef0123456789",
@@ -95,14 +98,42 @@ func TestValidateRejectsRelativeDatabasePath(t *testing.T) {
 	}
 }
 
-func TestLoadRejectsNonLoopbackAdminListenerAndReusedToken(t *testing.T) {
+func TestLoadRejectsPublicOrIPv6AdminListener(t *testing.T) {
+	for _, address := range []string{"203.0.113.10:8802", "[::]:8802"} {
+		t.Run(address, func(t *testing.T) {
+			t.Setenv("AUTH_TOKEN", "0123456789abcdef0123456789abcdef")
+			t.Setenv("ADMIN_TOKEN", "abcdef0123456789abcdef0123456789")
+			t.Setenv("ADMIN_LISTEN_ADDR", address)
+			t.Setenv("DB_PATH", filepath.Join(t.TempDir(), "prompt-history.sqlite3"))
+			if _, err := Load(); err == nil {
+				t.Fatalf("Load() accepted non-LAN admin listener %q", address)
+			}
+		})
+	}
+}
+
+func TestLoadAcceptsPrivateAdminListener(t *testing.T) {
+	t.Setenv("AUTH_TOKEN", "0123456789abcdef0123456789abcdef")
+	t.Setenv("ADMIN_TOKEN", "abcdef0123456789abcdef0123456789")
+	t.Setenv("ADMIN_LISTEN_ADDR", "192.168.50.10:8802")
+	t.Setenv("DB_PATH", filepath.Join(t.TempDir(), "prompt-history.sqlite3"))
+	cfg, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if cfg.AdminListenAddr != "192.168.50.10:8802" {
+		t.Fatalf("AdminListenAddr = %q, want private LAN listener", cfg.AdminListenAddr)
+	}
+}
+
+func TestLoadRejectsReusedAdminToken(t *testing.T) {
 	token := "0123456789abcdef0123456789abcdef"
 	t.Setenv("AUTH_TOKEN", token)
 	t.Setenv("ADMIN_TOKEN", token)
-	t.Setenv("ADMIN_LISTEN_ADDR", "0.0.0.0:58802")
+	t.Setenv("ADMIN_LISTEN_ADDR", "0.0.0.0:8802")
 	t.Setenv("DB_PATH", filepath.Join(t.TempDir(), "prompt-history.sqlite3"))
 	if _, err := Load(); err == nil {
-		t.Fatal("Load() accepted a public admin listener and reused token")
+		t.Fatal("Load() accepted a reused admin token")
 	}
 }
 

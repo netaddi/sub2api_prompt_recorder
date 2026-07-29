@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"net"
 	"net/http"
 	"os"
 	"os/signal"
@@ -100,7 +101,10 @@ func main() {
 	}()
 	go func() {
 		logger.Info("prompt recorder admin listening", "address", cfg.AdminListenAddr)
-		err := adminHTTPServer.ListenAndServe()
+		listener, err := net.Listen("tcp4", cfg.AdminListenAddr)
+		if err == nil {
+			err = adminHTTPServer.Serve(listener)
+		}
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			serverErr <- serverResult{name: "admin", err: err}
 			return

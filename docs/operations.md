@@ -24,8 +24,8 @@ systemctl is-active sub2api-prompt-history-viewer
 systemctl --no-pager --full status sub2api-prompt-recorder
 systemctl --no-pager --full status sub2api-prompt-history-viewer
 curl -fsS http://127.0.0.1:58800/healthz
-curl -fsS http://127.0.0.1:58801/healthz
-ss -ltn '( sport = :58800 or sport = :58801 or sport = :58802 )'
+curl -fsS http://127.0.0.1:8801/healthz
+ss -ltn '( sport = :58800 or sport = :8801 or sport = :8802 )'
 df -h /var/lib/sub2api-prompt-recorder
 du -sh /var/lib/sub2api-prompt-recorder
 ```
@@ -207,7 +207,7 @@ permissions, disk space, the writer lock, and SQLite integrity.
 ### Viewer unhealthy
 
 ```sh
-curl -i http://127.0.0.1:58801/healthz
+curl -i http://127.0.0.1:8801/healthz
 journalctl -u sub2api-prompt-history-viewer -n 200 --no-pager
 sudo systemctl restart sub2api-prompt-history-viewer
 ```
@@ -242,7 +242,7 @@ After any repair:
 ```sh
 sudo -n /usr/local/sbin/sub2api-prompt-stack-maintain
 curl -fsS http://127.0.0.1:58800/healthz
-curl -fsS http://127.0.0.1:58801/healthz
+curl -fsS http://127.0.0.1:8801/healthz
 systemctl is-active sub2api-prompt-recorder
 systemctl is-active sub2api-prompt-history-viewer
 ```

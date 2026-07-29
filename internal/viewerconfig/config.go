@@ -3,6 +3,7 @@ package viewerconfig
 import (
 	"errors"
 	"fmt"
+	"net"
 	"os"
 	"strconv"
 	"strings"
@@ -30,7 +31,7 @@ type Config struct {
 
 func Load() (Config, error) {
 	cfg := Config{
-		ListenAddr:          envOrDefault("LISTEN_ADDR", "0.0.0.0:58801"),
+		ListenAddr:          envOrDefault("LISTEN_ADDR", "0.0.0.0:8801"),
 		DatabasePath:        envOrDefault("DB_PATH", "/var/lib/sub2api-prompt-recorder/prompt-history.sqlite3"),
 		Username:            envOrDefault("VIEWER_USERNAME", "admin"),
 		Password:            strings.TrimSpace(os.Getenv("VIEWER_PASSWORD")),
@@ -44,12 +45,20 @@ func Load() (Config, error) {
 		DeleteTimeout:       durationEnv("DELETE_TIMEOUT", 2*time.Minute),
 		ShutdownTimeout:     durationEnv("SHUTDOWN_TIMEOUT", 150*time.Second),
 		RememberDays:        intEnv("VIEWER_REMEMBER_DAYS", 90),
-		RecorderAdminURL:    envOrDefault("RECORDER_ADMIN_URL", "http://127.0.0.1:58802"),
+		RecorderAdminURL:    envOrDefault("RECORDER_ADMIN_URL", "http://127.0.0.1:8802"),
 		RecorderAdminToken:  strings.TrimSpace(os.Getenv("RECORDER_ADMIN_TOKEN")),
 	}
 	var problems []error
-	if strings.TrimSpace(cfg.ListenAddr) == "" {
-		problems = append(problems, errors.New("LISTEN_ADDR is required"))
+	listenHost, _, err := net.SplitHostPort(cfg.ListenAddr)
+	if err != nil {
+		problems = append(problems, fmt.Errorf("invalid LISTEN_ADDR: %w", err))
+	} else {
+		listenIP := net.ParseIP(listenHost)
+		if listenIP == nil || listenIP.To4() == nil {
+			problems = append(problems, errors.New("LISTEN_ADDR must use an IPv4 address"))
+		} else if !listenIP.IsLoopback() && !listenIP.IsPrivate() && !listenIP.Equal(net.IPv4zero) {
+			problems = append(problems, errors.New("LISTEN_ADDR must use a loopback, private, or 0.0.0.0 address"))
+		}
 	}
 	if strings.TrimSpace(cfg.DatabasePath) == "" {
 		problems = append(problems, errors.New("DB_PATH is required"))

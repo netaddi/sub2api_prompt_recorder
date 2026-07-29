@@ -20,7 +20,7 @@ esac
 
 VIEWER_ENV=/etc/sub2api-prompt-history-viewer.env
 VIEWER_SERVICE=sub2api-prompt-history-viewer.service
-VIEWER_URL=http://127.0.0.1:58801
+VIEWER_URL=http://127.0.0.1:8801
 BACKUP_ROOT=/opt/sub2api-prompt-stack/credential-backups
 LOCK_FILE=/run/lock/sub2api-prompt-stack.lock
 STAMP=$(date -u +%Y%m%dT%H%M%SZ)

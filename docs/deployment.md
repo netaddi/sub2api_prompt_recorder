@@ -7,8 +7,8 @@ The supplied deployment targets a systemd-based Debian AMD64 host:
 | Listener | Default bind | Exposure |
 | --- | --- | --- |
 | Recorder ingestion | `0.0.0.0:58800` | Sub2API or a trusted network |
-| History viewer | `0.0.0.0:58801` | Operators; plaintext HTTP by default |
-| Recorder admin | `127.0.0.1:58802` | Loopback only |
+| History viewer | `0.0.0.0:8801` (`tcp4`) | LAN/operator networks; plaintext HTTP |
+| Recorder admin | `0.0.0.0:8802` (`tcp4`) | Trusted LAN; bearer-authenticated |
 
 The recorder and viewer use the same SQLite database but different Unix users.
 Only `prompt-recorder` can write it.
@@ -93,12 +93,12 @@ Recorder environment: `/etc/sub2api-prompt-recorder.env`
 | Variable | Production default | Notes |
 | --- | --- | --- |
 | `LISTEN_ADDR` | `0.0.0.0:58800` | Public ingestion listener |
-| `ADMIN_LISTEN_ADDR` | `127.0.0.1:58802` | Must remain loopback |
+| `ADMIN_LISTEN_ADDR` | `0.0.0.0:8802` | IPv4 LAN/wildcard; never public NAT |
 | `DB_PATH` | `/var/lib/sub2api-prompt-recorder/prompt-history.sqlite3` | SQLite main file |
 | `LEGACY_ARCHIVE_DIR` | `/var/lib/sub2api-prompt-recorder/logs` | Old compressed logs |
 | `LEGACY_REPLICA_MARKER` | `/etc/sub2api-prompt-replicas-present` | Deletion safety guard |
 | `AUTH_TOKEN` | generated | Sub2API ingestion bearer token |
-| `ADMIN_TOKEN` | generated separately | Loopback deletion bearer token |
+| `ADMIN_TOKEN` | generated separately | LAN admin deletion bearer token |
 | `RETENTION_DAYS` | `90` | Occurrence retention |
 | `MAX_TOTAL_BYTES` | `85899345920` | 80 GiB across DB/WAL/SHM |
 | `ZSTD_LEVEL` | `3` | Prompt compression level |
@@ -109,7 +109,7 @@ Viewer environment: `/etc/sub2api-prompt-history-viewer.env`
 
 | Variable | Production default | Notes |
 | --- | --- | --- |
-| `LISTEN_ADDR` | `0.0.0.0:58801` | History UI |
+| `LISTEN_ADDR` | `0.0.0.0:8801` | History UI |
 | `DB_PATH` | same as recorder | Read-only access |
 | `VIEWER_USERNAME` | `admin` | Single viewer account |
 | `VIEWER_PASSWORD` | operator supplied | At least 12 characters |
@@ -120,7 +120,7 @@ Viewer environment: `/etc/sub2api-prompt-history-viewer.env`
 | `QUERY_TIMEOUT` | `20s` | Normal history query limit |
 | `DELETE_TIMEOUT` | `2m` | Preview and deletion limit |
 | `SHUTDOWN_TIMEOUT` | `150s` | Graceful HTTP shutdown window |
-| `RECORDER_ADMIN_URL` | `http://127.0.0.1:58802` | Must be loopback HTTP |
+| `RECORDER_ADMIN_URL` | `http://127.0.0.1:8802` | Must be loopback HTTP |
 | `RECORDER_ADMIN_TOKEN` | copied from recorder | Root-only, never sent to browser |
 
 After a manual environment edit:
@@ -133,12 +133,14 @@ sudo systemctl restart sub2api-prompt-history-viewer
 ## Network Policy
 
 - Permit `58800/tcp` only from Sub2API or the required upstream.
-- Permit `58801/tcp` only from operator networks when possible.
-- Never forward or firewall-open `58802/tcp`.
+- Permit `8801/tcp` only from the LAN or explicit operator networks.
+- Permit `8802/tcp` only from the LAN or explicit admin clients.
+- Both listeners reject public IPv4 and IPv6 bind addresses. Wildcard means
+  IPv4 only; it does not open the host's global IPv6 address.
 - The supplied service is HTTP-only. Viewer credentials, cookies, and prompt
   bodies are plaintext on the network. Put a trusted TLS reverse proxy in
   front if traffic crosses an untrusted network.
-- If a NAT rule publishes the viewer, verify that it maps only to port 58801.
+- Do not publish `8801/tcp` or `8802/tcp` through a public NAT rule.
 
 ## Verification
 
@@ -147,14 +149,15 @@ On the target:
 ```sh
 systemctl is-active sub2api-prompt-recorder
 systemctl is-active sub2api-prompt-history-viewer
-ss -ltn '( sport = :58800 or sport = :58801 or sport = :58802 )'
+ss -ltn '( sport = :58800 or sport = :8801 or sport = :8802 )'
 curl -fsS http://127.0.0.1:58800/healthz
-curl -fsS http://127.0.0.1:58801/healthz
+curl -fsS http://127.0.0.1:8801/healthz
 sudo -n /usr/local/sbin/sub2api-prompt-stack-maintain
 ```
 
-Expected listeners are public `58800`, public `58801`, and loopback-only
-`58802`. A request to `/admin/records/...` on port 58800 must return 404.
+Expected listeners are public/trusted-ingestion `58800`, LAN viewer `8801`, and
+LAN admin `8802`. A request to `/admin/records/...` on port 58800 must return
+404.
 
 Verify the Sub2API audit configuration with a unique canary prompt. Confirm it
 appears in the viewer, search for the exact canary, prepare a search-result

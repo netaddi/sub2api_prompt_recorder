@@ -16,7 +16,7 @@ VIEWER_SERVICE=sub2api-prompt-history-viewer.service
 VIEWER_ENV=/etc/sub2api-prompt-history-viewer.env
 RECORDER_ENV=/etc/sub2api-prompt-recorder.env
 RECORDER_HEALTH=http://127.0.0.1:58800/healthz
-VIEWER_HEALTH=http://127.0.0.1:58801/healthz
+VIEWER_HEALTH=http://127.0.0.1:8801/healthz
 LEGACY_ARCHIVE_DIR=/var/lib/sub2api-prompt-recorder/logs
 LEGACY_REPLICA_MARKER=/etc/sub2api-prompt-replicas-present
 LOCK_FILE=/run/lock/sub2api-prompt-stack.lock
@@ -336,7 +336,7 @@ ensure_recorder_admin_credentials() {
 	admin_listen_addr=$(sed -n 's/^ADMIN_LISTEN_ADDR=//p' "$RECORDER_ENV" | head -n 1)
 	if printf '%s\n' "$admin_token" | grep -Eq '^[A-Za-z0-9._~-]{32,}$' &&
 		[ "$admin_token" != "$auth_token" ] &&
-		[ "$admin_listen_addr" = "127.0.0.1:58802" ]; then
+		[ "$admin_listen_addr" = "0.0.0.0:8802" ]; then
 		unset auth_token admin_token admin_listen_addr
 		return 0
 	fi
@@ -361,7 +361,7 @@ ensure_recorder_admin_credentials() {
 	awk '
 		!/^ADMIN_LISTEN_ADDR=/ && !/^ADMIN_TOKEN=/ { print }
 	' "$RECORDER_ENV" >"$temporary_path"
-	printf '%s\n' 'ADMIN_LISTEN_ADDR=127.0.0.1:58802' >>"$temporary_path"
+	printf '%s\n' 'ADMIN_LISTEN_ADDR=0.0.0.0:8802' >>"$temporary_path"
 	printf 'ADMIN_TOKEN=%s\n' "$admin_token" >>"$temporary_path"
 	unset admin_token
 	destination_path=$(mktemp "${RECORDER_ENV}.new.XXXXXX")
@@ -394,19 +394,24 @@ ensure_viewer_recorder_credentials() {
 	fi
 	current_token=$(sed -n 's/^RECORDER_ADMIN_TOKEN=//p' "$VIEWER_ENV" | head -n 1)
 	current_url=$(sed -n 's/^RECORDER_ADMIN_URL=//p' "$VIEWER_ENV" | head -n 1)
+	current_listen_addr=$(sed -n 's/^LISTEN_ADDR=//p' "$VIEWER_ENV" | head -n 1)
 	if [ "$current_token" = "$recorder_token" ] &&
-		[ "$current_url" = "http://127.0.0.1:58802" ]; then
-		unset recorder_token current_token current_url
+		[ "$current_url" = "http://127.0.0.1:8802" ] &&
+		[ "$current_listen_addr" = "0.0.0.0:8801" ]; then
+		unset recorder_token current_token current_url current_listen_addr
 		return 0
 	fi
-	unset current_token current_url
+	unset current_token current_url current_listen_addr
 
 	backup_viewer_environment
 	temporary_path=$(mktemp "$WORK_DIR/viewer-env.XXXXXX")
 	awk '
-		!/^RECORDER_ADMIN_URL=/ && !/^RECORDER_ADMIN_TOKEN=/ { print }
+		!/^LISTEN_ADDR=/ &&
+		!/^RECORDER_ADMIN_URL=/ &&
+		!/^RECORDER_ADMIN_TOKEN=/ { print }
 	' "$VIEWER_ENV" >"$temporary_path"
-	printf '%s\n' 'RECORDER_ADMIN_URL=http://127.0.0.1:58802' >>"$temporary_path"
+	printf '%s\n' 'LISTEN_ADDR=0.0.0.0:8801' >>"$temporary_path"
+	printf '%s\n' 'RECORDER_ADMIN_URL=http://127.0.0.1:8802' >>"$temporary_path"
 	printf 'RECORDER_ADMIN_TOKEN=%s\n' "$recorder_token" >>"$temporary_path"
 	unset recorder_token
 	destination_path=$(mktemp "${VIEWER_ENV}.new.XXXXXX")

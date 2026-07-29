@@ -89,7 +89,7 @@ restart_original_services() {
 	fi
 	if [ "$VIEWER_WAS_ACTIVE" -eq 1 ]; then
 		if systemctl start "$VIEWER_SERVICE"; then
-			wait_for_health "$VIEWER_SERVICE" http://127.0.0.1:58801/healthz ||
+			wait_for_health "$VIEWER_SERVICE" http://127.0.0.1:8801/healthz ||
 				restart_failed=1
 		else
 			restart_failed=1

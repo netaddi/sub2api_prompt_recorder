@@ -29,7 +29,7 @@ const (
 	minViewerPasswordLength = 12
 	sessionCookieName       = "prompt_history_session"
 	browserSessionDuration  = 12 * time.Hour
-	loginPageBuildID        = "20260726.3"
+	loginPageBuildID        = "20260729.1"
 	loginFailureWindow      = 5 * time.Minute
 	loginFailureLimit       = 20
 	loginGlobalWindow       = time.Minute

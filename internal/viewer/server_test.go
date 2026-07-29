@@ -168,7 +168,7 @@ func TestServerLoginRememberedCookieAndLogout(t *testing.T) {
 	if !strings.Contains(recorder.Body.String(), `id="show-password"`) {
 		t.Fatal("login page does not offer password visibility")
 	}
-	if !strings.Contains(recorder.Body.String(), "节点 58801 · 版本 "+loginPageBuildID) {
+	if !strings.Contains(recorder.Body.String(), "节点 8801 · 版本 "+loginPageBuildID) {
 		t.Fatal("login page does not expose its build identifier")
 	}
 
